@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: teamup-backend
+  profiles:
+    default: postgres
+  web:
+    resources:
+      static-locations: file:../frontend/,classpath:/static/
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: ${PORT:8080}
+
+teamup:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:TeamUpDevSecretKeyChangeInProductionMustBeAtLeast32BytesLong!}
+      expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/teamup}
+    username: ${DB_USER:teamup}
+    password: ${DB_PASSWORD:teamup_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: filesystem:../database/migrations
+
+---
+spring:
+  config:
+    activate:
+      on-profile: h2
+  datasource:
+    url: jdbc:h2:mem:teamup;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
