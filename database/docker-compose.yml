@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: teamup-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: teamup
+      POSTGRES_USER: teamup
+      POSTGRES_PASSWORD: teamup_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - teamup_pgdata:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U teamup -d teamup"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  teamup_pgdata:
+
