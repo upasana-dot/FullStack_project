@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TeamUp — Hackathon Teammate Matching</title>
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+    <div id="app">
+        <!-- Top Navigation -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark">TU</div>
+                <div>
+                    <h1>TeamUp</h1>
+                    <span class="subtitle">Hackathon Teammate Matching</span>
+                </div>
+            </div>
+
+            <nav id="main-nav" class="nav-tabs hidden">
+                <button class="nav-btn active" data-tab="discover">Discover</button>
+                <button class="nav-btn" data-tab="matches">Matches &amp; Chat <span id="match-badge" class="pill-count hidden">0</span></button>
+                <button class="nav-btn" data-tab="teams">Teams &amp; Invites <span id="invite-badge" class="pill-count hidden">0</span></button>
+                <button class="nav-btn" data-tab="profile">Profile &amp; Safety</button>
+                <button id="admin-nav-btn" class="nav-btn hidden" data-tab="admin">Admin</button>
+            </nav>
+
+            <div id="user-pill" class="user-pill hidden">
+                <div class="user-meta">
+                    <strong id="header-user-name">User</strong>
+                    <span id="header-user-role" class="role-badge">PARTICIPANT</span>
+                </div>
+                <button id="logout-btn" class="btn btn-ghost btn-sm">Sign Out</button>
+            </div>
+        </header>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <!-- Auth View -->
+        <main id="auth-view" class="auth-shell">
+            <section class="auth-hero">
+                <span class="eyebrow">Built with Spring Boot · Security · JPA · PostgreSQL · WebSocket/STOMP</span>
+                <h2>Build your dream hackathon squad — without skill gaps or team overfills.</h2>
+                <p>
+                    Match with teammates who bring complementary skills and overlapping sprint hours.
+                    Swipe by touch, mouse, or keyboard, chat in real time over STOMP, and enforce atomic team sizes.
+                </p>
+
+                <div class="demo-accounts-box">
+                    <h3>Quick Demo Sign-In <small>(Password: <code>Password123!</code>)</small></h3>
+                    <div class="demo-btn-grid">
+                        <button class="demo-card" data-email="alex@teamup.dev">
+                            <strong>Alex Rivera</strong>
+                            <span>FRONTEND · PARTICIPANT</span>
+                        </button>
+                        <button class="demo-card" data-email="maya@teamup.dev">
+                            <strong>Maya Lin</strong>
+                            <span>BACKEND · CAPTAIN (ByteForce)</span>
+                        </button>
+                        <button class="demo-card" data-email="sofia@teamup.dev">
+                            <strong>Sofia Martinez</strong>
+                            <span>DESIGN · PARTICIPANT</span>
+                        </button>
+                        <button class="demo-card" data-email="priya@teamup.dev">
+                            <strong>Priya Nair</strong>
+                            <span>ML_AI · PARTICIPANT</span>
+                        </button>
+                        <button class="demo-card" data-email="admin@teamup.dev">
+                            <strong>Avery Chen</strong>
+                            <span>PRODUCT · ADMIN</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="auth-card">
+                <div class="auth-mode-tabs">
+                    <button id="show-login-tab" class="mode-tab active">Sign In</button>
+                    <button id="show-register-tab" class="mode-tab">Create Account</button>
+                </div>
+
+                <form id="login-form" class="form-stack">
+                    <label>
+                        Email
+                        <input type="email" id="login-email" required placeholder="alex@teamup.dev" />
+                    </label>
+                    <label>
+                        Password
+                        <input type="password" id="login-password" required placeholder="Password123!" />
+                    </label>
+                    <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+                </form>
+
+                <form id="register-form" class="form-stack hidden">
+                    <label>
+                        Full Name
+                        <input type="text" id="reg-name" required placeholder="Jordan Taylor" />
+                    </label>
+                    <label>
+                        Email
+                        <input type="email" id="reg-email" required placeholder="jordan@teamup.dev" />
+                    </label>
+                    <label>
+                        Password
+                        <input type="password" id="reg-password" required minlength="6" placeholder="Min 6 characters" />
+                    </label>
+                    <div class="form-row">
+                        <label>
+                            Primary Role
+                            <select id="reg-primary-role">
+                                <option value="BACKEND">Backend</option>
+                                <option value="FRONTEND">Frontend</option>
+                                <option value="FULLSTACK">Full-Stack</option>
+                                <option value="ML_AI">ML / AI</option>
+                                <option value="DESIGN">UI / UX Design</option>
+                                <option value="DEVOPS">DevOps / Cloud</option>
+                                <option value="MOBILE">Mobile</option>
+                            </select>
+                        </label>
+                        <label>
+                            Account Role
+                            <select id="reg-role">
+                                <option value="PARTICIPANT">Participant</option>
+                                <option value="CAPTAIN">Captain</option>
+                            </select>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+                </form>
+            </section>
+        </main>
+
+        <!-- Main Workspace View -->
+        <main id="workspace-view" class="workspace hidden">
+            <!-- TAB 1: DISCOVER -->
+            <section id="tab-discover" class="tab-panel active">
+                <div class="panel-header">
+                    <div>
+                        <h2>Discover Teammates</h2>
+                        <p class="muted">Candidates are ranked by complementary skills, role synergy, and availability overlap.</p>
+                    </div>
+                    <div class="event-controls">
+                        <select id="discover-event-select"></select>
+                        <button id="join-event-btn" class="btn btn-secondary">Join Event</button>
+                        <button id="refresh-candidates-btn" class="btn btn-ghost">Refresh</button>
+                    </div>
+                </div>
+
+                <div class="discover-layout">
+                    <div class="deck-column">
+                        <div id="swipe-deck" class="swipe-deck"></div>
+                        <div id="deck-actions" class="deck-actions">
+                            <button id="btn-pass" class="action-circle pass" title="Pass (Left Arrow / A)">✕</button>
+                            <button id="btn-block" class="action-pill" title="Block User (B)">Block</button>
+                            <button id="btn-report" class="action-pill warn" title="Report User (R)">Report</button>
+                            <button id="btn-like" class="action-circle like" title="Like (Right Arrow / D)">♥</button>
+                        </div>
+                        <div class="keyboard-hints">
+                            <span><kbd>←</kbd> / <kbd>A</kbd> Pass</span>
+                            <span><kbd>→</kbd> / <kbd>D</kbd> Like</span>
+                            <span><kbd>B</kbd> Block</span>
+                            <span><kbd>R</kbd> Report</span>
+                            <span>Drag card via Touch or Mouse</span>
+                        </div>
+                    </div>
+
+                    <aside class="ranking-sidebar">
+                        <h3>Why This Ranking?</h3>
+                        <div id="explanation-panel" class="explanation-panel">
+                            <p class="muted">Select an event and inspect a candidate card to view the complementary skill &amp; availability breakdown.</p>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- TAB 2: MATCHES & CHAT -->
+            <section id="tab-matches" class="tab-panel hidden">
+                <div class="chat-layout">
+                    <aside class="matches-list-pane">
+                        <div class="pane-head">
+                            <h3>Mutual Matches</h3>
+                            <span id="ws-status" class="ws-badge offline">STOMP Offline</span>
+                        </div>
+                        <div id="matches-list" class="matches-list"></div>
+                    </aside>
+
+                    <div class="chat-pane">
+                        <div id="chat-empty" class="chat-empty">
+                            <h3>Select a mutual match to start chatting</h3>
+                            <p class="muted">Real-time messages route through Spring WebSocket/STOMP <code>/app/matches/{id}/chat</code>.</p>
+                        </div>
+                        <div id="chat-active" class="chat-active hidden">
+                            <div class="chat-header">
+                                <div>
+                                    <h3 id="chat-partner-name">Partner</h3>
+                                    <span id="chat-partner-meta" class="muted">Role · Event</span>
+                                </div>
+                                <div class="chat-header-actions">
+                                    <button id="chat-invite-btn" class="btn btn-secondary btn-sm">Invite to My Team</button>
+                                    <button id="chat-block-btn" class="btn btn-ghost btn-sm">Block</button>
+                                    <button id="chat-report-btn" class="btn btn-danger-outline btn-sm">Report</button>
+                                </div>
+                            </div>
+                            <div id="chat-messages" class="chat-messages"></div>
+                            <form id="chat-form" class="chat-input-bar">
+                                <input type="text" id="chat-input" placeholder="Send a message via /app/matches/{id}/chat..." autocomplete="off" required />
+                                <button type="submit" class="btn btn-primary">Send</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: TEAMS & INVITATIONS -->
+            <section id="tab-teams" class="tab-panel hidden">
+                <div class="teams-grid">
+                    <div class="card">
+                        <h3>Incoming Team Invitations</h3>
+                        <p class="muted">Accepting acquires a pessimistic row lock on the team so concurrent acceptances never overfill.</p>
+                        <div id="my-invitations-list" class="stack-list"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Create a Hackathon Team</h3>
+                        <form id="create-team-form" class="form-stack">
+                            <label>
+                                Hackathon Event
+                                <select id="team-event-select" required></select>
+                            </label>
+                            <label>
+                                Team Name
+                                <input type="text" id="team-name-input" required placeholder="e.g., QuantumBuilders" />
+                            </label>
+                            <label>
+                                Description
+                                <textarea id="team-desc-input" rows="2" placeholder="What are you building and which roles do you need?"></textarea>
+                            </label>
+                            <label>
+                                Max Team Size (2–10)
+                                <input type="number" id="team-size-input" min="2" max="10" value="4" required />
+                            </label>
+                            <button type="submit" class="btn btn-primary">Create Team (Become Captain)</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card demo-race-card">
+                    <div class="race-header">
+                        <div>
+                            <h3>Atomic Team-Size Concurrency Demo</h3>
+                            <p class="muted">
+                                Simulates two users (Alex &amp; Sofia) racing simultaneously via <code>Promise.all</code> to accept
+                                the final 4th slot on <strong>ByteForce</strong> (<code>3/4</code> filled). Pessimistic locking guarantees
+                                <strong>1 succeeds (200 OK)</strong> and <strong>1 is rejected (409 Conflict)</strong>.
+                            </p>
+                        </div>
+                        <button id="run-concurrency-demo-btn" class="btn btn-primary">Run Concurrent Invite Race Demo</button>
+                    </div>
+                    <pre id="concurrency-demo-log" class="demo-log hidden"></pre>
+                </div>
+
+                <div class="card">
+                    <div class="pane-head">
+                        <h3>Teams in Selected Event</h3>
+                        <select id="teams-filter-event"></select>
+                    </div>
+                    <div id="teams-list" class="teams-list"></div>
+                </div>
+            </section>
+
+            <!-- TAB 4: PROFILE & SAFETY -->
+            <section id="tab-profile" class="tab-panel hidden">
+                <div class="teams-grid">
+                    <div class="card">
+                        <h3>My Hackathon Profile &amp; Skills</h3>
+                        <form id="profile-form" class="form-stack">
+                            <div class="form-row">
+                                <label>
+                                    Full Name
+                                    <input type="text" id="prof-name" required />
+                                </label>
+                                <label>
+                                    Primary Role
+                                    <select id="prof-role">
+                                        <option value="BACKEND">BACKEND</option>
+                                        <option value="FRONTEND">FRONTEND</option>
+                                        <option value="FULLSTACK">FULLSTACK</option>
+                                        <option value="ML_AI">ML_AI</option>
+                                        <option value="DESIGN">DESIGN</option>
+                                        <option value="DEVOPS">DEVOPS</option>
+                                        <option value="MOBILE">MOBILE</option>
+                                        <option value="PRODUCT">PRODUCT</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <label>
+                                Headline
+                                <input type="text" id="prof-headline" placeholder="e.g., Spring Boot & PostgreSQL Builder" />
+                            </label>
+                            <label>
+                                Bio
+                                <textarea id="prof-bio" rows="3"></textarea>
+                            </label>
+                            <label>
+                                Skills (comma-separated)
+                                <input type="text" id="prof-skills" placeholder="Java, Spring Boot, PostgreSQL, React" />
+                            </label>
+                            <div class="form-row">
+                                <label>
+                                    Availability (hours/day)
+                                    <input type="number" id="prof-hours" min="1" max="24" value="8" required />
+                                </label>
+                                <label>
+                                    Timezone
+                                    <input type="text" id="prof-tz" value="UTC+5:30" required />
+                                </label>
+                            </div>
+                            <div class="form-row">
+                                <label>
+                                    Experience Level
+                                    <select id="prof-exp">
+                                        <option value="BEGINNER">BEGINNER</option>
+                                        <option value="INTERMEDIATE">INTERMEDIATE</option>
+                                        <option value="ADVANCED">ADVANCED</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    Preferred Mode
+                                    <select id="prof-mode">
+                                        <option value="HYBRID">HYBRID</option>
+                                        <option value="REMOTE">REMOTE</option>
+                                        <option value="IN_PERSON">IN_PERSON</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="form-row">
+                                <label>
+                                    GitHub URL
+                                    <input type="url" id="prof-github" placeholder="https://github.com/username" />
+                                </label>
+                                <label>
+                                    Portfolio URL
+                                    <input type="url" id="prof-portfolio" placeholder="https://portfolio.dev" />
+                                </label>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save Profile</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>Blocked Users</h3>
+                        <p class="muted">Blocked users are hidden from candidate discovery, swiping, team invitations, and chat.</p>
+                        <div id="blocked-users-list" class="stack-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: ADMIN -->
+            <section id="tab-admin" class="tab-panel hidden">
+                <div id="admin-stats-grid" class="stats-grid"></div>
+                <div class="teams-grid">
+                    <div class="card">
+                        <h3>Create Hackathon Event</h3>
+                        <form id="admin-event-form" class="form-stack">
+                            <label>Title <input type="text" id="ev-title" required /></label>
+                            <label>Theme <input type="text" id="ev-theme" required placeholder="AI, FinTech, Health..." /></label>
+                            <label>Location <input type="text" id="ev-location" required placeholder="Online / Hybrid" /></label>
+                            <div class="form-row">
+                                <label>Start Date <input type="date" id="ev-start" required /></label>
+                                <label>End Date <input type="date" id="ev-end" required /></label>
+                            </div>
+                            <label>Max Team Size <input type="number" id="ev-max-size" min="2" max="10" value="4" required /></label>
+                            <label>Description <textarea id="ev-desc" rows="2" required></textarea></label>
+                            <button type="submit" class="btn btn-primary">Publish Event</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>Safety Reports Queue</h3>
+                        <div id="admin-reports-list" class="stack-list"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Report Modal -->
+        <div id="report-modal" class="modal hidden">
+            <div class="modal-card">
+                <h3>Report Participant</h3>
+                <p id="report-target-label" class="muted"></p>
+                <form id="report-form" class="form-stack">
+                    <input type="hidden" id="report-target-id" />
+                    <input type="hidden" id="report-match-id" />
+                    <label>
+                        Category
+                        <select id="report-category">
+                            <option value="HARASSMENT">Harassment or Abusive Conduct</option>
+                            <option value="SPAM">Spam or Fake Profile</option>
+                            <option value="INAPPROPRIATE">Inappropriate Content</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                    </label>
+                    <label>
+                        Details
+                        <textarea id="report-description" rows="3" required placeholder="Describe the issue..."></textarea>
+                    </label>
+                    <div class="modal-actions">
+                        <button type="button" id="report-cancel-btn" class="btn btn-ghost">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Submit Report</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/stomp-client.js"></script>
+    <script src="js/swipe-deck.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
